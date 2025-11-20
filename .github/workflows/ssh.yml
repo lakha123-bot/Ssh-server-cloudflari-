@@ -1,0 +1,47 @@
+name: SSH Server
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Update
+      run: sudo apt update
+
+    - name: Install SSH server
+      run: |
+        sudo apt install openssh-server -y
+        sudo systemctl start ssh
+        sudo systemctl enable ssh
+
+    - name: Add RED Banner
+      run: |
+        sudo bash -c 'cat > /etc/ssh/banner << "EOF"
+\033[1;31m
+██████╗  █████╗ ██╗  ██╗ █████╗     ██╗      █████╗ ██╗  ██╗
+██╔══██╗██╔══██╗██║ ██╔╝██╔══██╗    ██║     ██╔══██╗██║ ██╔╝
+██████╔╝███████║█████╔╝ ███████║    ██║     ███████║█████╔╝
+██╔══██╗██╔══██║██╔═██╗ ██╔══██║    ██║     ██╔══██║██╔═██╗
+██║  ██║██║  ██║██║  ██╗██║  ██║    ███████╗██║  ██║██║  ██╗
+╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝    ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝
+
+      ✨ WELCOME — LAKHA RATHOD ✨
+\033[0m
+EOF'
+
+        sudo sed -i 's/#Banner none/Banner \/etc\/ssh\/banner/' /etc/ssh/sshd_config
+        sudo systemctl restart ssh
+
+    - name: Set SSH User Password
+      run: echo "runner:lakha123" | sudo chpasswd
+
+    - name: Install Cloudflared
+      run: |
+        wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+        sudo dpkg -i cloudflared-linux-amd64.deb
+
+    - name: Start Tunnel
+      run: cloudflared tunnel --url ssh://localhost:22
